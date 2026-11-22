@@ -7,6 +7,11 @@
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
 main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); }
 @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+.ctx { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.ctx h1 { margin: 0 0 6px; } .ctx p { margin: 6px 0; } .ctx .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn { display: inline-block; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--acc); color: var(--acc); text-decoration: none; font-weight: 600; font-size: 14px; }
+.btn.pri { background: var(--acc); color: #fff; } .btn:hover, .btn:focus-visible { text-decoration: underline; }
+h2.tour { grid-column: 1 / -1; font-size: 16px; margin: 0; }
 h1 { font-size: 20px; margin: 0 0 4px; grid-column: 1 / -1; } p.sub { color: var(--mut); margin: 0; grid-column: 1 / -1; }
 video { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #000; }
 .bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--mut); font-size: 13px; } select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
@@ -15,8 +20,14 @@ li button { all: unset; box-sizing: border-box; display: flex; gap: 10px; width:
 li button:hover, li button:focus-visible { background: color-mix(in srgb, var(--acc) 12%, transparent); } li.on button { background: color-mix(in srgb, var(--acc) 18%, transparent); }
 .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: #fff; font-size: 12px; display: grid; place-items: center; } small { color: var(--mut); }
 </style></head><body><main>
-<h1>Marketplace landscape: guided tour</h1>
-<p class="sub">A two-minute walkthrough recorded with Playwright from the bundled sample data. Use the video controls or jump to a step. Each step’s caption is in the picture; CC adds the same text as subtitles.</p>
+<section class="ctx">
+<h1>Find what is out there in the Claude Code plugin ecosystem</h1>
+<p>Claude Code plugins (skills, MCP servers, commands) are published in public GitHub repositories called marketplaces. There are tens of thousands of them and no good way to search across them. This open-source tool crawls them and builds one searchable report: filter by tool or technique, read what each skill does, and spot new and unusual ones. For example, searching &ldquo;splunk&rdquo; surfaces Cisco&rsquo;s collection of Splunk admin skills.</p>
+<p>The two-minute tour below was recorded from a small bundled sample of real public metadata. No plugin code is downloaded.</p>
+<div class="row"><a class="btn pri" href="https://github.com/dstaulcu/claude-marketplace-discovery">View the project on GitHub</a><a class="btn" href="https://github.com/dstaulcu/claude-marketplace-discovery#try-it-in-two-minutes-no-github-token-needed">Try it yourself in two minutes</a></div>
+</section>
+<h2 class="tour">Guided tour (2 min)</h2>
+<p class="sub">Use the video controls or jump to a step. Each step’s caption is in the picture; CC adds the same text as subtitles.</p>
 <div><video id="v" controls preload="metadata" poster="steps/01-welcome.jpg"><source src="demo.webm" type="video/webm"></video>
 <div class="bar"><label>Speed <select id="sp"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label><span>Keyboard: space play/pause, ← → seek, c captions, f full screen. <a href="demo.vtt" download>Download captions (.vtt)</a></span></div></div>
 <ol id="ch"><li><button data-t="2.69"><span class="n">1</span><span><b>What you are looking at</b><br><small>Each dot and row is a plugin from a public Claude Code marketplace: 456 plugins from 121 marketplaces in this sample. Everything is read from public metadata; no plugin code was downloaded or run.</small></span></button></li>
