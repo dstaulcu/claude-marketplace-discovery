@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+output/
+
+
+# ---- personal / local-only (never published)
+interests.txt
+interests.personal.backup.txt
+output*/
+demo/out/
+demo-work/

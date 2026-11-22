@@ -1,0 +1,34 @@
+# Starter interests. Copy to ./interests.txt and edit: the tools look for ./interests.txt first, then fall back to this file.
+# Format:  facet/name: regex     facet = tool | technique | project (the facets of the tag registry), regex is case-insensitive.
+# Each line becomes a tag you can filter by in the report and a search rule for `search` and `enrich`.
+
+# ---- tools: named products and services
+tool/github: \bgithub\b
+tool/slack: \bslack\b
+tool/jira: \bjira\b
+tool/notion: \bnotion\b
+tool/gmail: \bgmail\b
+tool/outlook: \boutlook\b
+tool/google-calendar: google calendar
+tool/postgres: \bpostgres(ql)?\b
+tool/docker: \bdocker\b
+tool/kubernetes: \bkubernetes\b|\bk8s\b
+tool/aws: \baws\b|amazon web services
+tool/figma: \bfigma\b
+tool/obsidian: \bobsidian\b
+
+# ---- techniques: capabilities and methods
+technique/code-review: code[- ]review|pull request review
+technique/testing: \btdd\b|test[- ]driven|unit test|\be2e\b
+technique/security-review: security (review|audit|scan)|vulnerabilit
+technique/documentation: documentation|technical writing|readme
+technique/observability: observability|opentelemetry|tracing|monitoring
+technique/agent-orchestration: multi[- ]agent|subagent|agent orchestrat
+technique/scheduling: schedul|\bcron\b|recurring
+technique/prompt-engineering: prompt (engineering|library|template)
+technique/mcp-development: mcp server|model context protocol
+technique/data-analysis: data analysis|spreadsheet|\bsql\b|dashboard
+technique/research: deep research|literature review|web research
+
+# ---- projects: your own initiatives; add yours here
+project/ai-governance: ai[- ]governance|responsible ai|ai policy

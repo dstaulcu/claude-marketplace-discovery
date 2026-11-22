@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mpdiscover"
+version = "0.1.0"
+description = "Discover public Claude Code marketplaces and explore their plugins in one interactive report"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27", "jsonschema>=4", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest", "playwright"]
+analysis = ["scikit-learn>=1.3"]
+
+[project.scripts]
+cc-marketplace-discover = "mpdiscover.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mpdiscover = ["schemas/*.json", "templates/*.html", "data/*.txt", "data/sample/*"]

@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code Marketplace Landscape</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,.10);
+  --s1: #2a78d6; --s2: #eb6834; --dim: #c9c8c0; --dot: #b3b2aa; --wash: rgba(42,120,214,.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark; --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,.10);
+    --s1: #3987e5; --s2: #d95926; --dim: #3a3a37; --dot: #4a4a46; --wash: rgba(57,135,229,.16);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark; --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,.10);
+  --s1: #3987e5; --s2: #d95926; --dim: #3a3a37; --dot: #4a4a46; --wash: rgba(57,135,229,.16);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px 48px; }
+h1 { font-size: 22px; margin: 16px 0 2px; } h2 { font-size: 15px; margin: 0 0 2px; }
+.sub { color: var(--ink2); margin: 0 0 6px; max-width: 100ch; }
+.caveat { color: var(--ink2); font-size: 12px; border-left: 3px solid var(--axis); padding-left: 10px; margin: 0 0 14px; max-width: 90ch; }
+.filters { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 8px 0 6px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--grid); }
+.frow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .frow[hidden] { display: none; }
+.active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 26px; font-size: 12px; color: var(--ink2); } .active .chip { margin: 0; background: var(--wash); color: var(--ink); }
+.active a { color: var(--s1); cursor: pointer; text-decoration: underline; }
+.about { margin: 0 0 8px; color: var(--ink2); font-size: 12px; } .about summary { cursor: pointer; } .about .caveat { margin: 6px 0; }
+.filters input, .filters select, button.btn { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; min-height: 32px; }
+.filters input { min-width: 220px; flex: 1 1 260px; } .filters select { max-width: 190px; min-width: 0; }
+button.btn { cursor: pointer; } button.btn:hover { background: var(--wash); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px; }
+.kpi .v { font-size: 28px; font-weight: 600; } .kpi .l { color: var(--ink2); font-size: 12px; }
+.grid { display: grid; gap: 12px; margin-bottom: 12px; grid-template-columns: 1fr; }
+@media (min-width: 980px) { .g-map { grid-template-columns: 2fr 1fr; } .g-2 { grid-template-columns: 1fr 1fr; } .g-3 { grid-template-columns: repeat(3, 1fr); } .g-3.has-new { grid-template-columns: repeat(4, 1fr); }
+  .g-map .detail { position: sticky; top: 120px; align-self: start; max-height: calc(100vh - 140px); overflow: auto; } }
+.tscroll { overflow-x: auto; } .tscroll table { min-width: 520px; }
+@media (max-width: 700px) {
+  .wrap { padding: 0 12px 40px; } h1 { font-size: 19px; } .kpi .v { font-size: 22px; } .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .filters { position: static; } .filters input { flex: 1 1 100%; } .filters select { flex: 1 1 45%; max-width: none; } .card { padding: 10px; }
+  #ptable th:nth-child(3), #ptable td:nth-child(3) { display: none; } .tscroll table { min-width: 0; } .bar { grid-template-columns: minmax(90px, 44%) 1fr; }
+  #b-int, .tp-table { max-height: 320px; }
+}
+.hint { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+svg#map { width: 100%; height: auto; display: block; touch-action: manipulation; }
+.dot { fill: var(--dot); stroke: var(--surface); stroke-width: 2; }
+.dot.match { fill: var(--s1); } .dot.off { opacity: .35; }
+.dot.sel { fill: var(--s2); opacity: 1; } .dot.nbr { stroke: var(--ink); opacity: 1; }
+.tlabel { font-size: 15px; fill: var(--ink2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
+.bars { display: grid; gap: 4px; }
+.bar { display: grid; grid-template-columns: minmax(110px, 46%) 1fr; gap: 8px; align-items: center; background: none; border: 0; padding: 2px 4px; border-radius: 6px; text-align: left; color: inherit; font: inherit; cursor: pointer; width: 100%; }
+.bar:hover, .bar:focus-visible { background: var(--wash); outline: none; }
+.bar .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.bar .lab small { color: var(--muted); }
+.bar .track { display: flex; align-items: center; gap: 6px; }
+.bar .fill { height: 14px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 0; }
+.bar.dimmed .fill { background: var(--dim); }
+.bar .val { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--ink2); font-weight: 500; border-bottom: 1px solid var(--axis); padding: 6px 8px; }
+td { border-bottom: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; } td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.row { cursor: pointer; } tr.row:hover td { background: var(--wash); } tr.row.sel td { background: var(--wash); }
+.chip { display: inline-block; border: 1px solid var(--axis); border-radius: 999px; padding: 2px 10px; min-height: 24px; margin: 0 4px 4px 0; font-size: 12px; color: var(--ink2); background: none; cursor: pointer; font-family: inherit; }
+.chip:hover { background: var(--wash); }
+.detail h3 { margin: 0 0 4px; font-size: 17px; word-break: break-word; } .detail p { margin: 6px 0; }
+.detail .meta { color: var(--ink2); font-size: 12px; } .detail a { color: var(--s1); }
+.rel { list-style: none; padding: 0; margin: 6px 0; } .rel li { padding: 3px 0; border-bottom: 1px solid var(--grid); display: flex; gap: 8px; justify-content: space-between; cursor: pointer; }
+.rel li:hover { background: var(--wash); } .rel .sim { color: var(--ink2); font-variant-numeric: tabular-nums; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; font-size: 12px; max-width: 280px; display: none; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+#tip b { font-size: 13px; } #tip span { color: var(--ink2); }
+#err { display: none; background: #d03b3b; color: #fff; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+.more { margin-top: 8px; }
+.tagpanel summary { cursor: pointer; padding: 2px 0; } .tp-sec { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--grid); }
+.tp-sec h3 { margin: 0 0 6px; font-size: 14px; } .tp-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 3px 0; }
+.tp-row .grow { flex: 1; min-width: 200px; } .tp-note { color: var(--ink2); font-size: 12px; } .tp-warn { border-left: 3px solid #d97706; padding-left: 8px; margin: 4px 0; font-size: 12px; }
+.tagpanel input[type=text], .tagpanel select, .tagpanel textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 8px; min-height: 30px; }
+.tp-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin: 6px 0; } .tp-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink2); }
+.tp-field input, .tp-field select { width: 100%; box-sizing: border-box; } .tp-table { max-height: 380px; overflow: auto; } .tp-table table { font-size: 12px; } .tp-table code { font-size: 11px; }
+.welcome { margin: 0 0 10px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-left: 4px solid var(--s1); }
+.welcome[hidden] { display: none; } .views { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 0; } .views .chip { margin: 0; }
+button.primary { background: var(--s1); color: #fff; border-color: var(--s1); } button.primary:hover { filter: brightness(1.1); background: var(--s1); }
+#tour-hl { position: fixed; z-index: 30; pointer-events: none; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,.5), 0 0 0 3px var(--s1) inset; transition: all .25s ease; display: none; }
+#tour-card { position: fixed; z-index: 40; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 12px; padding: 12px 16px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+#tour-card[hidden] { display: none; } #tour-card h3 { margin: 2px 0 4px; font-size: 16px; } .tc-text { margin: 0 0 8px; font-size: 14px; line-height: 1.45; } .tc-top { display: flex; justify-content: space-between; align-items: center; }
+.tc-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } #tour-card input[type=range] { width: 100%; } #tour-card select, #tour-card .btn { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 10px; min-height: 30px; cursor: pointer; }
+#tour-card .btn.primary { color: #fff; background: var(--s1); } body.touring { padding-bottom: 220px; }
+@media (prefers-reduced-motion: reduce) { #tour-hl { transition: none; } }
+/* recording mode (scripts/record_demo.py): the video player supplies its own controls, so keep only the step caption */
+body.rec .tc-ctl, body.rec #tour-card input[type=range], body.rec .tc-top button { display: none; }
+.badge { display: inline-block; border: 1px solid var(--axis); border-radius: 4px; padding: 0 5px; font-size: 11px; color: var(--ink2); } .dep { text-decoration: line-through; }
+#b-int { max-height: 460px; overflow-y: auto; padding-right: 4px; }
+details.skill { border-bottom: 1px solid var(--grid); padding: 6px 0; } details.skill summary { cursor: pointer; list-style-position: outside; margin-left: 14px; }
+details.skill summary:hover { background: var(--wash); } details.skill .meta, .skills-card .meta { color: var(--ink2); font-size: 12px; font-weight: 400; }
+.sbody { margin: 6px 0 4px 14px; } .sbody p { margin: 4px 0; } .sbody .excerpt { color: var(--ink2); font-size: 13px; white-space: pre-wrap; border-left: 3px solid var(--axis); padding-left: 10px; }
+.sbody a, .skills-card a { color: var(--s1); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Claude Code marketplace landscape <button class="chip" id="tour-link" type="button" style="vertical-align:middle;font-weight:400">▶ Take the tour</button></h1>
+  <p class="sub" id="sub"></p>
+  <div class="welcome card" id="welcome" hidden></div>
+  <details class="about"><summary>About this data</summary><p class="caveat">Built from marketplace metadata plus small metadata files read from plugin folders where available (plugin.json, .mcp.json, skill names) &mdash; no plugin code was downloaded or run, and plugins without file-level data are marketplace-metadata only. Themes come from clustering plugin names and descriptions; technology tags are keyword mentions, not verified dependencies. Marketplace rank is GitHub repo stars (a popularity proxy). Some themes reflect one marketplace's templated descriptions.</p><p class="caveat" id="slice-note"></p></details>
+  <div id="err"></div>
+
+  <div class="filters" role="search">
+    <div class="frow">
+      <input id="q" type="search" placeholder="Search name, description, keywords, skills&hellip;" aria-label="Search plugins">
+      <select id="ftag" aria-label="Tag"></select>
+      <select id="ffacet" aria-label="Tag facet"></select>
+      <select id="fm" aria-label="Marketplace"></select>
+      <select id="ft" aria-label="Theme"></select>
+      <button class="btn" id="mf-toggle" type="button" aria-expanded="false" aria-controls="more-filters">More filters</button>
+      <button class="btn" id="clear" type="button">Clear</button>
+    </div>
+    <div class="frow" id="more-filters" hidden>
+      <select id="ftech" aria-label="Technology mention"></select>
+      <select id="fs" aria-label="Source kind"></select>
+      <select id="fc" aria-label="Plugin contents"></select>
+      <select id="fw" aria-label="Found via"></select>
+      <select id="fsort" aria-label="Sort plugins"></select>
+    </div>
+    <div class="active" id="active" aria-live="polite"></div>
+  </div>
+
+  <div class="views" id="views"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid g-3" id="discover">
+    <div class="card"><h2>Rising marketplaces</h2><p class="hint" id="h-rise"></p><div class="bars" id="b-rise"></div></div>
+    <div class="card"><h2>Hidden gems</h2><p class="hint" id="h-gem"></p><ul class="rel" id="l-gem"></ul></div>
+    <div class="card"><h2>Unusual plugins</h2><p class="hint">Least like anything in other marketplaces (whole crawled corpus), mirrors excluded; sorted by distinctiveness, shown with marketplace stars.</p><ul class="rel" id="l-unusual"></ul></div>
+    <div class="card" id="new-card"><h2>New this run</h2><p class="hint" id="h-new"></p><ul class="rel" id="l-new"></ul></div>
+  </div>
+
+  <div class="grid g-map">
+    <div class="card">
+      <h2>Landscape map</h2>
+      <p class="hint">Plugins placed by description similarity: nearby dots do similar things. Blue = matches your filters; click a dot for details and related plugins.</p>
+      <svg id="map" viewBox="0 0 1000 700" role="img" aria-label="Scatter map of plugins by description similarity"></svg>
+    </div>
+    <div class="card detail" id="detail" aria-live="polite"></div>
+  </div>
+
+  <div class="grid g-2">
+    <div class="card"><h2>Themes</h2><p class="hint">Click a bar to filter. Counts follow your other filters.</p><div class="bars" id="b-themes"></div></div>
+    <div class="card"><h2>Technology &amp; need mentions</h2><p class="hint">Keyword mentions in names/descriptions (a proxy for common needs and dependencies).</p><div class="bars" id="b-tech"></div></div>
+  </div>
+  <div class="grid g-2">
+    <div class="card"><h2>Tags</h2><p class="hint">Registry tags and your local tags, by facet. Click to filter; counts follow your other filters.</p><div class="bars" id="b-int"></div></div>
+    <div class="card"><h2>MCP servers in plugin files</h2><p class="hint">Read from .mcp.json where a plugin has file-level data. Click to filter.</p><div class="bars" id="b-mcp"></div></div>
+  </div>
+  <div class="grid g-2">
+    <div class="card"><h2>Marketplaces</h2><p class="hint">Plugins per marketplace; repo stars in grey.</p><div class="bars" id="b-mk"></div></div>
+    <div class="card"><h2>Plugin publishers outside the marketplace repo</h2><p class="hint">Repos that marketplaces point to for plugin source.</p><div class="bars" id="b-pub"></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <h2>Plugins <span id="rcount" style="color:var(--ink2);font-weight:400"></span></h2>
+    <div class="tscroll"><table id="ptable"><thead><tr><th>Plugin</th><th>Marketplace</th><th>Theme</th><th>Description</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <button class="btn more" id="more">Show more</button>
+  </div>
+
+  <div class="card skills-card" style="margin-bottom:12px" id="skills-card">
+    <h2>Skills in the filtered plugins <span id="scount" style="color:var(--ink2);font-weight:400"></span></h2>
+    <p class="hint" id="shint"></p>
+    <div id="skills"></div>
+    <button class="btn more" id="smore">Show more skills</button>
+  </div>
+
+  <details class="card tagpanel" id="tagpanel" style="margin-bottom:12px">
+    <summary><b>Advanced: tag registry &amp; local tags</b> <span id="tagsum" style="color:var(--ink2);font-size:12px"></span></summary>
+    <div id="tagui"></div>
+  </details>
+
+  <details class="card" id="overlap-card">
+    <summary><b style="font-size:15px">Possible overlap across marketplaces</b></summary>
+    <p class="hint">Plugin pairs with highly similar descriptions in different marketplaces. Same name = likely a mirror or fork; different name = independent solutions to the same job.</p>
+    <div class="tscroll"><table><thead><tr><th>Similarity</th><th>Plugin A</th><th>Plugin B</th><th>Kind</th></tr></thead><tbody id="ov"></tbody></table></div>
+  </details>
+</div>
+<div id="tip"></div>
+<div id="tour-hl" hidden></div>
+<div id="tour-card" role="dialog" aria-label="Guided tour" hidden></div>
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById('data').textContent);
+const P = D.plugins, M = D.marketplaces, T = D.themes, TECH = D.tech;
+const IV = D.interests || [];
+const st = { q: '', m: null, t: null, tech: null, s: null, pub: null, why: null, tg: null, fa: null, ct: null, mcp: null, sort: 'stars', sel: null, limit: 40, slimit: 30 };
+for (const p of P) p.sh = p.sd.map(s => s[0] + ' ' + s[1] + ' ' + s[2] + ' ' + s[3]).join(' ').toLowerCase();   // searchable skill text
+const WHY = [['top', 'Top by stars'], ['rising', 'Rising'], ['gem', 'Hidden gems'], ['unusual', 'Unusual'], ['new', 'New this run'], ['interest', 'Matches my interests']];
+const CT = [['skills', 'Has skills'], ['mcp', 'Declares MCP servers'], ['enriched', 'Has file-level data']];
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const safeUrl = u => { try { const x = new URL(u); return (x.protocol === 'https:' || x.protocol === 'http:') ? x.href : null; } catch { return null; } };
+const fmt = n => n.toLocaleString();
+const pl = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
+let CUR = [];   // the filtered plugins in table order, for the empty detail panel
+const mname = p => M[p.m].name;
+const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+const pubName = u => u.replace(/^https?:\/\/(www\.)?github\.com\//, '').replace(/\.git$/, '');
+const techLabel = t => t.replace(/-/g, ' ');
+
+function match(p, skip) {
+  if (skip !== 'q' && st.q) { const hay = (p.n + ' ' + p.d + ' ' + p.k.join(' ') + ' ' + (p.c || '') + ' ' + p.sh).toLowerCase(); for (const w of st.q.toLowerCase().split(/\s+/).filter(Boolean)) if (!hay.includes(w)) return false; }
+  if (skip !== 'm' && st.m !== null && p.m !== st.m) return false;
+  if (skip !== 't' && st.t !== null && p.t !== st.t) return false;
+  if (skip !== 'tech' && st.tech && !p.tech.includes(st.tech)) return false;
+  if (skip !== 's' && st.s && p.s !== st.s) return false;
+  if (skip !== 'pub' && st.pub && p.st !== st.pub) return false;
+  if (skip !== 'why' && st.why && !M[p.m].reasons.includes(st.why)) return false;
+  if (skip !== 'tg' && st.tg && !p.tg.has(st.tg)) return false;
+  if (skip !== 'fa' && st.fa && !p.tf.has(st.fa)) return false;
+  if (skip !== 'mcp' && st.mcp && !p.mc.includes(st.mcp)) return false;
+  if (skip !== 'ct' && st.ct && !(st.ct === 'skills' ? p.sk > 0 : st.ct === 'mcp' ? p.mc.length > 0 : p.e === 1)) return false;
+  return true;
+}
+
+// ---- tag registry client + local tags -------------------------------------------------------------------------------
+// A formal client of a tag registry (manifest version 2; https://github.com/dstaulcu/tag-registry). It follows the
+// registry's client rules: no built-in registry (you name it), refuse unknown manifest versions, reject unsafe paths,
+// verify each note's SHA-256 and apply nothing if any check fails, read facet/source from the manifest, earlier source
+// wins, hide example teams by default, never delete anything because upstream changed.
+// Local tags use the same facet/name shape. Everything here is stored in this browser (localStorage) and can be exported.
+const LSKEY = 'mpd.tags.v1', KNOWN_VERSIONS = [2], STATUSES = ['active', 'proposed', 'deprecated'];
+const NAME_RX = /^[a-z0-9]+(-[a-z0-9]+)*$/, TAG_RX = /^[a-z0-9]+(-[a-z0-9]+)*\/[a-z0-9]+(-[a-z0-9]+)*$/;
+const RULE_FACETS = ['tool', 'technique', 'project'];   // registry tags in these facets get a default match rule from their name
+const escapeRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const lsGet = () => { try { return JSON.parse(localStorage.getItem(LSKEY) || 'null'); } catch { return null; } };
+const lsSet = v => { try { localStorage.setItem(LSKEY, JSON.stringify(v)); } catch { /* private mode or blocked storage: the report still works */ } };
+const baseLocal = v => ({ facet: v.facet, name: v.slug, definition: '', rule: v.rx || '', status: 'active', replaced_by: null, iv: v.i, rule0: v.rx || '' });
+
+function initTS() {
+  let ts = lsGet();
+  if (!ts || !Array.isArray(ts.src) || !Array.isArray(ts.local)) ts = { src: [], local: IV.map(baseLocal), removed: [] };
+  ts.rules = ts.rules || {}; ts.teams = ts.teams || []; ts.removed = ts.removed || [];
+  ts.showExample = !!ts.showExample; ts.verify = ts.verify !== false;
+  if (!ts.src.some(x => x.type === 'local')) ts.src.push({ type: 'local' });
+  for (const s of (D.registry && D.registry.sources) || []) {   // registries named when this report was built
+    const have = ts.src.find(x => x.type === 'registry' && x.url === s.url);
+    if (!have) ts.src.splice(ts.src.findIndex(x => x.type === 'local'), 0, { type: 'registry', url: s.url, snapshot: s.snapshot, error: s.error, enabled: true });
+    else if (s.snapshot && (!have.snapshot || have.snapshot.fetched_at < s.snapshot.fetched_at)) { have.snapshot = s.snapshot; have.error = null; }
+    else if (!s.snapshot && !have.snapshot) have.error = s.error;
+  }
+  for (const v of IV) {   // keep build-time rules in sync, without overwriting rules you edited
+    const id = v.facet + '/' + v.slug, t = ts.local.find(x => x.facet + '/' + x.name === id);
+    if (!t) { if (!ts.removed.includes(id)) ts.local.push(baseLocal(v)); continue; }
+    if (t.iv == null || t.rule === t.rule0) t.rule = v.rx || '';
+    t.iv = v.i; t.rule0 = v.rx || '';
+  }
+  return ts;
+}
+let TS = initTS(), TG = [], TGI = new Map(), FACETS = [], CONFLICTS = [], ED = null;
+const saveTS = () => lsSet(TS);
+
+function subscribedTeams(s) {   // chosen teams plus their ancestors (the spec: a team sees every tag above it)
+  const byId = new Map((s.snapshot.teams || []).map(t => [t.id, t])), out = new Set();
+  for (const id of TS.teams) { let cur = byId.get(id); while (cur && !out.has(cur.id)) { out.add(cur.id); cur = cur.parent ? byId.get(cur.parent) : null; } }
+  return out;
+}
+function buildCatalog() {
+  const seen = new Map(), facets = new Set(); CONFLICTS = [];
+  const add = t => {
+    const prev = seen.get(t.id);
+    if (!prev) { seen.set(t.id, t); return; }
+    CONFLICTS.push({ id: t.id, kept: prev.source, dropped: t.source });   // earlier source wins; a local rule still applies
+    if (t.local && prev.rule === undefined) { prev.rule = t.rule; prev.iv = t.iv; prev.rule0 = t.rule0; prev.ruleFromLocal = true; }
+  };
+  for (const s of TS.src) {
+    if (s.type === 'local') {
+      for (const l of TS.local) { facets.add(l.facet); add({ id: l.facet + '/' + l.name, facet: l.facet, name: l.name, definition: l.definition || '', status: l.status || 'active',
+        replaced_by: l.replaced_by || null, source: 'local', local: true, rule: l.rule || '', iv: l.iv ?? null, rule0: l.rule0 ?? null }); }
+    } else if (s.enabled !== false && s.snapshot) {
+      s.snapshot.facets.forEach(f => facets.add(f));
+      const sub = subscribedTeams(s);
+      for (const t of s.snapshot.tags) if (t.source === 'core' || sub.has(t.source))
+        add({ id: t.tag, facet: t.facet, name: t.tag.split('/')[1], definition: t.definition, status: t.status, replaced_by: t.replaced_by, source: t.source, registry: s.url, local: false });
+    }
+  }
+  TG = [...seen.values()];
+  for (const t of TG) {
+    if (TS.rules[t.id] !== undefined) t.rule = TS.rules[t.id];
+    else if (t.rule === undefined) t.rule = RULE_FACETS.includes(t.facet) ? '\\b' + t.name.split('-').map(escapeRx).join('[- ]?') + '\\b' : '';
+    try { t.re = t.rule ? new RegExp(t.rule, 'i') : null; t.bad = null; } catch (e) { t.re = null; t.bad = e.message; }
+    t.edited = t.iv != null && t.rule !== (t.rule0 ?? '');
+  }
+  TGI = new Map(TG.map(t => [t.id, t]));
+  FACETS = [...facets].sort();
+}
+// A plugin has a tag when the build-time rule matched its full metadata, or (for registry tags, local tags you added and
+// rules you edited) when the rule matches what this report carries: name, description, keywords, category, skill text.
+const skillHit = (t, s) => (t.iv != null && !t.edited) ? s[4].includes(t.iv) : (t.re ? t.re.test(s[0] + ' ' + s[1] + ' ' + s[2] + ' ' + s[3]) : false);
+function computeMembership() {
+  for (const p of P) {
+    const hay = p.n + ' ' + p.d + ' ' + p.k.join(' ') + ' ' + (p.c || '') + ' ' + p.sh, ids = [];
+    for (const t of TG) if ((t.iv != null && !t.edited) ? p.iv.includes(t.iv) : (t.re ? t.re.test(hay) : false)) ids.push(t.id);
+    p.tg = new Set(ids); p.tf = new Set(ids.map(i => TGI.get(i).facet));
+  }
+}
+function fillTagSelects() {
+  const byF = new Map();
+  for (const t of TG) { if (!byF.has(t.facet)) byF.set(t.facet, []); byF.get(t.facet).push(t); }
+  const groups = [...byF.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([f, ts]) => h('optgroup', { label: f },
+    ts.sort((a, b) => a.name.localeCompare(b.name)).map(t => h('option', { value: t.id }, t.id + (t.status === 'deprecated' ? ' (deprecated)' : '') + (t.local ? ' · local' : '')))));
+  $('ftag').replaceChildren(h('option', { value: '' }, 'Any tag'), ...groups);
+  $('ffacet').replaceChildren(h('option', { value: '' }, 'Tag group: any'), ...FACETS.map(f => h('option', { value: f }, f)));
+  $('ftag').value = st.tg ?? ''; $('ffacet').value = st.fa ?? '';
+}
+function tagsChanged() {
+  buildCatalog(); computeMembership();
+  if (st.tg && !TGI.has(st.tg)) st.tg = null;
+  if (st.fa && !FACETS.includes(st.fa)) st.fa = null;
+  saveTS(); fillTagSelects(); renderTagPanel(); render();
+}
+buildCatalog(); computeMembership();
+
+// ---- registry fetch + validation (mirrors the Python client used at build time)
+const rawBase = (url, ref) => {
+  const u = url.trim().replace(/\/+$/, ''), m = u.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?$/);
+  if (m) return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + (ref || 'HEAD') + '/';
+  if (!/^https?:\/\//.test(u)) throw new Error('unsupported registry URL');
+  return u + '/';
+};
+const safePath = p => typeof p === 'string' && p !== '' && !p.startsWith('/') && !p.includes('\\') && !/^[A-Za-z]:/.test(p) && p.split('/').every(s => s && s !== '..' && !s.startsWith('.'));
+function validateManifest(m) {
+  if (!m || typeof m !== 'object') throw new Error('manifest is not an object');
+  if (!KNOWN_VERSIONS.includes(m.version)) throw new Error('unknown manifest version ' + m.version + '; this client knows ' + KNOWN_VERSIONS.join(', '));
+  if (!Array.isArray(m.facets) || !Array.isArray(m.tags) || (m.teams && !Array.isArray(m.teams))) throw new Error('manifest needs facets[], tags[] and optionally teams[]');
+  for (const t of m.tags) {
+    if (!t || typeof t.tag !== 'string' || !TAG_RX.test(t.tag)) throw new Error('bad tag entry');
+    if (!m.facets.includes(t.facet)) throw new Error('tag ' + t.tag + ' uses a facet that is not listed');
+    if (!safePath(t.path)) throw new Error('unsafe path for ' + t.tag);
+    if (!STATUSES.includes(t.status)) throw new Error('tag ' + t.tag + ' has unknown status');
+  }
+}
+async function sha256hex(buf) {
+  if (!(window.crypto && crypto.subtle)) throw new Error('hash verification needs a secure context; untick "Verify note hashes" or open the report over https or localhost');
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function refreshSource(s, status) {
+  try {
+    const base = rawBase(s.url);
+    status('fetching registry.json…');
+    const r = await fetch(base + 'registry.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('registry.json: HTTP ' + r.status);
+    const m = await r.json(); validateManifest(m);
+    if (TS.verify) {
+      const bad = []; let done = 0;
+      for (let i = 0; i < m.tags.length; i += 8) await Promise.all(m.tags.slice(i, i + 8).map(async t => {
+        try { const n = await fetch(base + t.path, { cache: 'no-store' }); if (!n.ok || await sha256hex(await n.arrayBuffer()) !== t.hash) bad.push(t.tag); }
+        catch (e) { if (/secure context/.test(e.message)) throw e; bad.push(t.tag); }
+        status('verifying notes ' + (++done) + '/' + m.tags.length);
+      }));
+      if (bad.length) throw new Error('hash verification failed for ' + bad.length + ' note(s): ' + bad.slice(0, 5).join(', ') + '; nothing was applied');
+    }
+    s.snapshot = { source_url: s.url, base, fetched_at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), version: m.version, verified: !!TS.verify, facets: m.facets.map(String),
+      teams: (m.teams || []).map(t => ({ id: t.id, name: t.name, description: t.description, level: t.level, parent: t.parent, example: t.example })),
+      tags: m.tags.map(t => ({ tag: t.tag, facet: t.facet, source: t.source || 'core', status: t.status, replaced_by: t.replaced_by || null, definition: String(t.definition || '').slice(0, 300), path: t.path, hash: t.hash })) };
+    s.error = null;
+  } catch (e) { s.error = (e && e.message) || String(e); }   // a failed refresh keeps the previous snapshot
+}
+
+// ---- helpers for the panel
+function download(name, text, mime) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' })), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+function armed(btn, label, fn) {   // two-click confirmation without browser dialogs
+  btn.addEventListener('click', () => { if (btn.dataset.armed) { fn(); return; } btn.dataset.armed = '1'; const o = btn.textContent; btn.textContent = label; setTimeout(() => { delete btn.dataset.armed; btn.textContent = o; }, 4000); });
+  return btn;
+}
+const inp = (attrs, props) => Object.assign(h('input', attrs), props || {});
+const field = (label, el) => h('label', { class: 'tp-field' }, h('span', {}, label), el);
+const btn = (label, fn, cls) => h('button', { class: cls || 'btn', type: 'button', onclick: fn }, label);
+const exportInterests = () => '# Exported from the report. facet/name: regex (case-insensitive). Used by: search --terms-file, enrich --interests, build-report --interests\n'
+  + TS.local.filter(t => t.rule).map(t => t.facet + '/' + t.name + ': ' + t.rule.replace(/\s+/g, ' ')).join('\n') + '\n';
+const noteText = (t, owner) => '---\ntag: ' + t.id + '\naliases: ["#' + t.id + '"]\nfacet: ' + t.facet + '\nstatus: proposed\nreplaced_by:\nowner: ' + owner + '\n---\n\n# ' + t.id + '\n\nDefinition: ' + t.definition.replace(/\s+/g, ' ').trim() + '\n';
+
+function validateED() {
+  const errors = [], warnings = [];
+  if (ED.mode === 'rule') { try { if (ED.rule.trim()) new RegExp(ED.rule, 'i'); } catch (e) { errors.push('rule is not a valid regex: ' + e.message); } return { errors, warnings }; }
+  const facet = ED.facet === '__new__' ? ED.newFacet.trim() : ED.facet, id = facet + '/' + ED.name.trim();
+  if (!NAME_RX.test(facet)) errors.push('facet must be lowercase letters, digits and hyphens');
+  if (!NAME_RX.test(ED.name.trim())) errors.push('name must be lowercase, hyphen-separated, no spaces (like github-actions)');
+  if (/[\r\n]/.test(ED.definition) || ED.definition.length > 200) errors.push('definition is one line, up to 200 characters');
+  if (ED.status === 'deprecated' && !TGI.has(ED.replaced_by.trim())) errors.push('a deprecated tag must name an existing replaced_by tag');
+  try { if (ED.rule.trim()) new RegExp(ED.rule, 'i'); } catch (e) { errors.push('rule is not a valid regex: ' + e.message); }
+  const dup = TS.local.findIndex(t => t.facet + '/' + t.name === id);
+  if (dup >= 0 && !(ED.mode === 'edit' && dup === ED.index)) errors.push(id + ' is already a local tag');
+  const reg = TG.find(t => t.id === id && !t.local);
+  if (reg) warnings.push(id + ' is defined by ' + reg.source + '; the registry definition wins, your rule still applies');
+  if (ED.facet === '__new__') warnings.push('"' + facet + '" is not a registry facet. It stays local: only the registry owners can add facets.');
+  else if (!(TS.src.some(s => s.snapshot && s.snapshot.facets.includes(facet)))) warnings.push('no loaded registry defines this facet');
+  if (!ED.definition.trim()) warnings.push('add a one-line definition if you want to propose it to the registry');
+  return { errors, warnings };
+}
+function saveED() {
+  const { errors } = validateED(); if (errors.length) { ED.touched = true; renderTagPanel(); return; }
+  if (ED.mode === 'rule') { if (ED.rule.trim()) TS.rules[ED.id] = ED.rule.trim(); else delete TS.rules[ED.id]; }
+  else {
+    const facet = ED.facet === '__new__' ? ED.newFacet.trim() : ED.facet, name = ED.name.trim();
+    const t = { facet, name, definition: ED.definition.trim(), rule: ED.rule.trim(), status: ED.status, replaced_by: ED.replaced_by.trim() || null };
+    if (ED.mode === 'edit') { const o = TS.local[ED.index], same = o.facet === facet && o.name === name; t.iv = same ? o.iv : null; t.rule0 = same ? o.rule0 : null; TS.local[ED.index] = t; }
+    else { TS.local.push(t); TS.removed = TS.removed.filter(x => x !== facet + '/' + name); }
+  }
+  ED = null; tagsChanged();
+}
+function startED(mode, i, id) {
+  if (mode === 'new') ED = { mode, facet: st.fa || 'tool', newFacet: '', name: '', definition: '', rule: '', status: 'proposed', replaced_by: '' };
+  else if (mode === 'edit') { const t = TS.local[i]; ED = { mode, index: i, facet: t.facet, newFacet: '', name: t.name, definition: t.definition || '', rule: t.rule || '', status: t.status || 'active', replaced_by: t.replaced_by || '' }; }
+  else { const t = TGI.get(id); ED = { mode, id, rule: TS.rules[id] !== undefined ? TS.rules[id] : (t.rule || '') }; }
+  renderTagPanel(); $('tagpanel').open = true;
+}
+
+function renderTagPanel() {
+  const el = $('tagui'), status = {}, sec = (title, ...kids) => h('div', { class: 'tp-sec' }, h('h3', {}, title), ...kids);
+  const nReg = TG.filter(t => !t.local).length, nLoc = TG.filter(t => t.local).length;
+  $('tagsum').textContent = '· ' + fmt(TG.length) + ' tags (' + fmt(nReg) + ' registry, ' + fmt(nLoc) + ' local) · ' + FACETS.length + ' facets';
+  const counts = new Map(); for (const p of P) for (const id of p.tg) counts.set(id, (counts.get(id) || 0) + 1);
+  const out = [h('p', { class: 'tp-note' }, 'This report is a client of a tag registry: it reads the registry’s published manifest and never writes to it. No registry is built in. Nothing is contacted until you press Refresh. Earlier sources win on a duplicate tag. Local tags and rules are saved in this browser only; export them to keep them.')];
+
+  // sources
+  const rows = TS.src.map((s, i) => {
+    const mv = d => { const j = i + d; if (j < 0 || j >= TS.src.length) return; [TS.src[i], TS.src[j]] = [TS.src[j], TS.src[i]]; tagsChanged(); };
+    const stat = h('span', { class: 'tp-note', id: 'st' + i });
+    status[i] = t => { stat.textContent = t; };
+    const info = s.type === 'local' ? fmt(TS.local.length) + ' local tags defined in this report (baseline: interests.txt)'
+      : s.snapshot ? 'v' + s.snapshot.version + ' · ' + fmt(s.snapshot.tags.length) + ' tags · fetched ' + s.snapshot.fetched_at + (s.snapshot.verified ? ' · note hashes verified' : ' · hashes NOT verified') : 'not fetched yet';
+    const kids = [h('span', { class: 'badge' }, String(i + 1)), h('span', { class: 'grow' }, h('b', {}, s.type === 'local' ? 'Local tags' : s.url), h('div', { class: 'tp-note' }, info), stat),
+      btn('↑', () => mv(-1), 'chip'), btn('↓', () => mv(1), 'chip')];
+    if (s.type === 'registry') {
+      kids.push(inp({ type: 'checkbox', 'aria-label': 'use this registry' }, { checked: s.enabled !== false, onchange: e => { s.enabled = e.target.checked; tagsChanged(); } }),
+        btn('Refresh', async () => { await refreshSource(s, status[i]); tagsChanged(); }),
+        armed(btn('Remove', () => { TS.src.splice(i, 1); tagsChanged(); }, 'chip'), 'Click again to remove'));
+    }
+    const row = h('div', { class: 'tp-row' }, ...kids);
+    return s.error ? h('div', {}, row, h('div', { class: 'tp-warn' }, '⚠ ' + s.error + (s.snapshot ? ' (the previous snapshot is still in use)' : ''))) : row;
+  });
+  const urlIn = inp({ type: 'text', placeholder: 'https://github.com/owner/tag-registry  or any https base URL that serves registry.json', class: 'grow' });
+  out.push(sec('Registries (earlier wins)', ...rows,
+    h('div', { class: 'tp-row' }, urlIn, btn('Add registry', () => { const u = urlIn.value.trim(); if (!u) return; try { rawBase(u); } catch (e) { urlIn.value = ''; urlIn.placeholder = e.message; return; }
+      if (!TS.src.some(x => x.url === u)) TS.src.splice(TS.src.findIndex(x => x.type === 'local'), 0, { type: 'registry', url: u, snapshot: null, error: null, enabled: true }); tagsChanged(); })),
+    h('div', { class: 'tp-row' }, h('label', {}, inp({ type: 'checkbox' }, { checked: TS.verify, onchange: e => { TS.verify = e.target.checked; saveTS(); } }), ' Verify note hashes on refresh (SHA-256; any mismatch aborts the whole refresh)'),
+      h('label', {}, inp({ type: 'checkbox' }, { checked: TS.showExample, onchange: e => { TS.showExample = e.target.checked; tagsChanged(); } }), ' Show example teams'))));
+  if (CONFLICTS.length) out.push(h('div', { class: 'tp-warn' }, '⚠ ' + CONFLICTS.length + ' duplicate tag(s) resolved by source order: ' + CONFLICTS.slice(0, 6).map(c => c.id + ' (' + c.kept + ' wins over ' + c.dropped + ')').join(', ') + (CONFLICTS.length > 6 ? ' …' : '')));
+
+  // teams
+  const teamBlocks = [];
+  for (const s of TS.src) if (s.type === 'registry' && s.snapshot && s.enabled !== false) {
+    const teams = (s.snapshot.teams || []).filter(t => TS.showExample || !t.example).sort((a, b) => a.id.localeCompare(b.id)), inc = subscribedTeams(s);
+    if (!teams.length) { teamBlocks.push(h('div', { class: 'tp-note' }, s.url + ': no teams to show' + ((s.snapshot.teams || []).some(t => t.example) ? ' (only example teams; tick “Show example teams” to see them)' : '') + '. Core tags are always included.')); continue; }
+    teamBlocks.push(h('div', { class: 'tp-note' }, s.url + ' — core tags are always included; pick teams to add theirs (ancestors come with them)'));
+    for (const t of teams) teamBlocks.push(h('div', { class: 'tp-row', style: 'padding-left:' + (t.id.split('/').length - 1) * 18 + 'px' },
+      inp({ type: 'checkbox' }, { checked: inc.has(t.id), disabled: inc.has(t.id) && !TS.teams.includes(t.id), onchange: e => { TS.teams = e.target.checked ? [...new Set([...TS.teams, t.id])] : TS.teams.filter(x => x !== t.id); tagsChanged(); } }),
+      h('span', {}, t.name || t.id), h('span', { class: 'tp-note' }, (t.level ? t.level + ' · ' : '') + t.id + (t.example ? ' · example' : ''))));
+  }
+  out.push(sec('Teams', ...(teamBlocks.length ? teamBlocks : [h('div', { class: 'tp-note' }, 'Fetch a registry to choose teams.')])));
+
+  // editor
+  const editor = [];
+  if (ED) {
+    const edRule = ED.mode === 'rule', facetOpts = [...FACETS.map(f => [f, f]), ['__new__', '+ new local facet…']];
+    const live = h('span', { class: 'tp-note' }), msgBox = h('div'), addBtn = btn(edRule ? 'Save rule' : ED.mode === 'edit' ? 'Save changes' : 'Add local tag', saveED);
+    const upd = () => { let n = 0, bad = ''; try { const re = ED.rule.trim() ? new RegExp(ED.rule, 'i') : null; if (re) for (const p of P) if (re.test(p.n + ' ' + p.d + ' ' + p.k.join(' ') + ' ' + (p.c || '') + ' ' + p.sh)) n++; } catch (e) { bad = ' (invalid regex)'; } live.textContent = ED.rule.trim() ? 'matches ' + fmt(n) + ' of ' + fmt(P.length) + ' plugins in this report' + bad : 'no rule: this tag matches nothing until you add one';
+      const vv = validateED(); msgBox.replaceChildren(...(ED.touched ? vv.errors : []).map(m => h('div', { class: 'tp-warn' }, '⛔ ' + m)), ...vv.warnings.filter(w => ED.touched || !/one-line definition/.test(w)).map(m => h('div', { class: 'tp-warn' }, '⚠ ' + m))); addBtn.disabled = ED.touched && vv.errors.length > 0; };
+    const bind = (key) => e => { ED[key] = e.target.value; ED.touched = true; upd(); };
+    const fs = h('select', {}, facetOpts.map(([val, l]) => h('option', { value: val }, l))); fs.value = ED.facet;
+    fs.addEventListener('change', e => { ED.facet = e.target.value; renderTagPanel(); });
+    const ss = h('select', {}, STATUSES.map(x => h('option', { value: x }, x))); ss.value = ED.status; ss.addEventListener('change', e => { ED.status = e.target.value; renderTagPanel(); });
+    const ruleIn = inp({ type: 'text' }, { value: ED.rule }); ruleIn.addEventListener('input', bind('rule'));
+    const nameIn = inp({ type: 'text', placeholder: 'e.g. github-actions' }, { value: ED.name }); nameIn.addEventListener('input', bind('name'));
+    const defIn = inp({ type: 'text', placeholder: 'one line: what this tag means' }, { value: ED.definition }); defIn.addEventListener('input', bind('definition'));
+    const nfIn = inp({ type: 'text', placeholder: 'new-facet' }, { value: ED.newFacet }); nfIn.addEventListener('input', bind('newFacet'));
+    const rpIn = inp({ type: 'text', placeholder: 'facet/name of the replacement' }, { value: ED.replaced_by }); rpIn.addEventListener('input', bind('replaced_by'));
+    editor.push(h('div', { class: 'tp-form' },
+      ...(edRule ? [field('Tag', h('b', {}, ED.id)), field('Match rule (regex, case-insensitive) — your override for this registry tag', ruleIn)]
+        : [field('Facet', fs), ...(ED.facet === '__new__' ? [field('New facet name', nfIn)] : []), field('Name', nameIn), field('Definition', defIn), field('Status', ss),
+           ...(ED.status === 'deprecated' ? [field('Replaced by', rpIn)] : []), field('Match rule (regex, case-insensitive; optional)', ruleIn)])),
+      h('div', { class: 'tp-row' }, live, addBtn, btn('Cancel', () => { ED = null; renderTagPanel(); }, 'chip')), msgBox);
+    queueMicrotask(upd);
+  } else editor.push(h('div', { class: 'tp-row' }, btn('New local tag', () => startED('new')), h('span', { class: 'tp-note' }, 'Facets come from the registry; a local tag is facet/name plus an optional match rule.')));
+  out.push(sec('Local tags', ...editor));
+
+  // tag table
+  const tableRows = TG.slice().sort((a, b) => a.facet.localeCompare(b.facet) || a.name.localeCompare(b.name)).map(t => {
+    const li = t.local ? TS.local.findIndex(x => x.facet + '/' + x.name === t.id) : -1;
+    return h('tr', { class: 'row' },
+      h('td', {}, h('span', { class: t.status === 'deprecated' ? 'dep' : '' }, t.id), t.status !== 'active' ? h('span', { class: 'badge', style: 'margin-left:6px' }, t.status + (t.replaced_by ? ' → ' + t.replaced_by : '')) : null),
+      h('td', {}, t.local ? 'local' : t.source), h('td', {}, t.definition || h('span', { class: 'tp-note' }, '—')),
+      h('td', {}, t.bad ? h('span', { class: 'tp-warn' }, 'bad regex') : t.rule ? h('code', {}, trunc(t.rule, 40)) : h('span', { class: 'tp-note' }, 'none'), TS.rules[t.id] !== undefined || t.ruleFromLocal ? h('span', { class: 'badge', style: 'margin-left:4px' }, 'local rule') : null),
+      h('td', { class: 'n' }, fmt(counts.get(t.id) || 0)),
+      h('td', {}, btn('Filter', () => { st.tg = st.tg === t.id ? null : t.id; $('ftag').value = st.tg ?? ''; render(); }, 'chip'),
+        li >= 0 ? btn('Edit', () => startED('edit', li), 'chip') : btn('Rule', () => startED('rule', null, t.id), 'chip'),
+        li >= 0 ? armed(btn('Delete', () => { const o = TS.local[li]; TS.local.splice(li, 1); TS.removed.push(o.facet + '/' + o.name); tagsChanged(); }, 'chip'), 'Again to delete') : null));
+  });
+  out.push(sec('All tags', h('div', { class: 'tp-note' }, 'Registry tags match plugins through a default rule made from their name (tool, technique and project facets) or a rule you set; matching in this report covers name, description, keywords, category and skill text of the plugins it carries.'),
+    h('div', { class: 'tp-table' }, h('table', {}, h('thead', {}, h('tr', {}, ['Tag', 'Source', 'Definition', 'Rule', 'Plugins', ''].map(x => h('th', {}, x)))), h('tbody', {}, tableRows)))));
+
+  // import / export
+  const owner = inp({ type: 'text', value: 'core', size: 18 }), fileIn = inp({ type: 'file', accept: '.json,application/json' });
+  fileIn.addEventListener('change', async () => {
+    try {
+      const doc = JSON.parse(await fileIn.files[0].text()); if (!doc || !Array.isArray(doc.local)) throw new Error('not a local-tags export');
+      const ok = doc.local.filter(t => t && NAME_RX.test(t.facet || '') && NAME_RX.test(t.name || ''));
+      for (const t of ok) { const id = t.facet + '/' + t.name, k = TS.local.findIndex(x => x.facet + '/' + x.name === id), n = { facet: t.facet, name: t.name, definition: String(t.definition || '').slice(0, 200), rule: String(t.rule || ''), status: STATUSES.includes(t.status) ? t.status : 'active', replaced_by: t.replaced_by || null };
+        if (k >= 0) { n.iv = TS.local[k].iv; n.rule0 = TS.local[k].rule0; TS.local[k] = n; } else TS.local.push(n); }
+      if (doc.rules && typeof doc.rules === 'object') Object.assign(TS.rules, doc.rules);
+      tagsChanged();
+    } catch (e) { fileIn.value = ''; fileIn.title = e.message; fileIn.setAttribute('aria-invalid', 'true'); }
+  });
+  out.push(sec('Export / import',
+    h('div', { class: 'tp-row' },
+      btn('Download interests.txt', () => download('interests.txt', exportInterests())),
+      btn('Download local tags (JSON)', () => download('local-tags.json', JSON.stringify({ version: 1, local: TS.local.map(({ facet, name, definition, rule, status, replaced_by }) => ({ facet, name, definition, rule, status, replaced_by })), rules: TS.rules }, null, 2), 'application/json')),
+      h('label', {}, 'Import JSON: ', fileIn)),
+    h('div', { class: 'tp-row' }, h('span', { class: 'tp-note' }, 'Propose local tags to a registry as notes. Owner (core, or a team id):'), owner,
+      btn('Download proposal notes (.md)', () => {
+        const regF = new Set(TS.src.flatMap(s => s.snapshot ? s.snapshot.facets : [])), regTags = new Set(TG.filter(t => !t.local).map(t => t.id));
+        const own = owner.value.trim() || 'core', use = TG.filter(t => t.local && regF.has(t.facet) && !regTags.has(t.id) && t.definition && t.status !== 'deprecated');
+        if (!use.length) { owner.title = 'nothing to propose: needs a definition, a registry facet, and no existing registry tag'; return; }
+        download('tag-proposals.md', '# Tag proposals\n\nOne note per section, in the registry’s format. Save each under its path in the registry repository and open a pull request.\n\n'
+          + use.map(t => '## ' + (own === 'core' ? 'core/' : 'teams/' + own + '/') + t.facet + '/' + t.name + '.md\n\n```markdown\n' + noteText(t, own) + '```\n').join('\n'));
+      })),
+    h('div', { class: 'tp-row' }, armed(btn('Reset local tags to the build baseline', () => { TS.local = IV.map(baseLocal); TS.rules = {}; TS.removed = []; tagsChanged(); }, 'chip'), 'Click again: discards your local edits'))));
+  el.replaceChildren(...out);
+}
+
+// ---- filters UI
+function opt(sel, items) { sel.replaceChildren(...items.map(([v, l]) => h('option', { value: v }, l))); }
+opt($('fm'), [['', 'All marketplaces'], ...M.map(m => [m.i, m.name])]);
+opt($('ft'), [['', 'All themes'], ...T.map(t => [t.id, t.label])]);
+const techIds = Object.keys(TECH);
+opt($('ftech'), [['', 'Mentions: any'], ...techIds.map(t => [t, techLabel(t) + ' (' + TECH[t].group + ')'])]);
+opt($('fw'), [['', 'Why listed: any'], ...WHY]);
+fillTagSelects();
+opt($('fc'), [['', 'Plugin files: any'], ...CT]);
+opt($('fsort'), [['stars', 'Sort: marketplace stars'], ['rising', 'Sort: marketplace rising'], ['unusual', 'Sort: most unusual']]);
+opt($('fs'), [['', 'Any source'], ...[...new Set(P.map(p => p.s))].filter(Boolean).sort().map(s => [s, s])]);
+$('q').addEventListener('input', e => { st.q = e.target.value; st.limit = 40; render(); });
+$('fm').addEventListener('change', e => { st.m = e.target.value === '' ? null : +e.target.value; render(); });
+$('ft').addEventListener('change', e => { st.t = e.target.value === '' ? null : +e.target.value; render(); });
+$('ftech').addEventListener('change', e => { st.tech = e.target.value || null; render(); });
+$('fs').addEventListener('change', e => { st.s = e.target.value || null; render(); });
+$('fw').addEventListener('change', e => { st.why = e.target.value || null; render(); });
+$('fsort').addEventListener('change', e => { st.sort = e.target.value || 'stars'; render(); });
+$('ftag').addEventListener('change', e => { st.tg = e.target.value || null; render(); });
+$('ffacet').addEventListener('change', e => { st.fa = e.target.value || null; render(); });
+$('fc').addEventListener('change', e => { st.ct = e.target.value || null; render(); });
+$('clear').addEventListener('click', () => { Object.assign(st, { q: '', m: null, t: null, tech: null, s: null, pub: null, why: null, tg: null, fa: null, ct: null, mcp: null, sort: 'stars', limit: 40, slimit: 30 }); $('q').value = ''; render(); });
+$('more').addEventListener('click', () => { st.limit += 80; render(); });
+$('smore').addEventListener('click', () => { st.slimit += 60; render(); });
+const mfb = $('mf-toggle'), mf = $('more-filters');
+function setMore(open) { mf.hidden = !open; mfb.setAttribute('aria-expanded', String(open)); mfb.textContent = open ? 'Fewer filters' : 'More filters'; }
+mfb.addEventListener('click', () => setMore(mf.hidden));
+function renderActive(nPlugins, nSkills) {
+  const chips = [], add = (k, label) => chips.push(h('button', { class: 'chip', type: 'button', title: 'Remove this filter', onclick: () => { st[k] = k === 'q' ? '' : null; if (k === 'q') $('q').value = ''; st.limit = 40; render(); } }, label + ' ×'));
+  if (st.q) add('q', 'search: ' + trunc(st.q, 24));
+  if (st.tg) add('tg', 'tag: ' + st.tg);
+  if (st.fa) add('fa', 'facet: ' + st.fa);
+  if (st.m !== null) add('m', 'marketplace: ' + trunc(M[st.m].name, 28));
+  if (st.t !== null) add('t', 'theme: ' + trunc(T[st.t].label, 28));
+  if (st.tech) add('tech', 'technology: ' + techLabel(st.tech));
+  if (st.s) add('s', 'source: ' + st.s);
+  if (st.pub) add('pub', 'publisher: ' + trunc(pubName(st.pub), 28));
+  if (st.why) add('why', 'found via: ' + (WHY.find(w => w[0] === st.why) || [0, st.why])[1]);
+  if (st.ct) add('ct', 'contents: ' + (CT.find(c => c[0] === st.ct) || [0, st.ct])[1]);
+  if (st.mcp) add('mcp', 'MCP: ' + trunc(st.mcp, 28));
+  $('active').replaceChildren(...[h('span', {}, pl(nPlugins, 'plugin') + ' · '), h('a', { onclick: () => $('skills-card').scrollIntoView({ behavior: 'smooth', block: 'start' }) }, pl(nSkills, 'skill') + ' ↓'), chips.length ? h('span', {}, ' ·') : null, ...chips].filter(Boolean));
+}
+function saveHash() { const q = new URLSearchParams(); for (const k of ['q', 'm', 't', 'tech', 's', 'pub', 'why', 'tg', 'fa', 'ct', 'mcp', 'sort', 'sel']) if (st[k] !== null && st[k] !== '') q.set(k, st[k]); try { history.replaceState(null, '', q.toString() ? '#' + q : location.pathname + location.search); } catch {} }
+function loadHash() { const q = new URLSearchParams(location.hash.slice(1)); const n = k => q.has(k) && /^\d+$/.test(q.get(k)) ? +q.get(k) : null;
+  st.q = q.get('q') || ''; st.m = n('m') !== null && n('m') < M.length ? n('m') : null; st.t = n('t') !== null && n('t') < T.length ? n('t') : null;
+  st.tech = techIds.includes(q.get('tech')) ? q.get('tech') : null; st.s = q.get('s') || null; st.pub = q.get('pub') || null; st.why = WHY.some(w => w[0] === q.get('why')) ? q.get('why') : null; st.sort = ['stars', 'rising', 'unusual'].includes(q.get('sort')) ? q.get('sort') : 'stars'; st.sel = n('sel') !== null && n('sel') < P.length ? n('sel') : null;
+  st.tg = TGI.has(q.get('tg')) ? q.get('tg') : null; st.fa = FACETS.includes(q.get('fa')) ? q.get('fa') : null; st.ct = CT.some(c => c[0] === q.get('ct')) ? q.get('ct') : null; st.mcp = q.get('mcp') || null;
+  $('ftag').value = st.tg ?? ''; $('ffacet').value = st.fa ?? ''; $('fc').value = st.ct ?? '';
+  $('q').value = st.q; $('fm').value = st.m ?? ''; $('ft').value = st.t ?? ''; $('ftech').value = st.tech ?? ''; $('fs').value = st.s ?? ''; $('fw').value = st.why ?? ''; $('fsort').value = st.sort; }
+function toggle(dim, v) { st[dim] = st[dim] === v ? null : v; st.limit = 40; render(); }
+
+// ---- tooltip
+const tip = $('tip');
+function showTip(e, title, sub) { tip.replaceChildren(h('b', {}, title), h('br'), h('span', {}, sub)); tip.style.display = 'block'; const w = tip.offsetWidth; tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+const hideTip = () => { tip.style.display = 'none'; };
+
+// ---- map
+const svg = $('map'), PAD = 36, W = 1000, H = 700;
+const sx = x => PAD + x * (W - 2 * PAD), sy = y => PAD + y * (H - 2 * PAD);
+const dots = P.map(p => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', sx(p.x)); c.setAttribute('cy', sy(p.y)); c.setAttribute('r', 6); c.setAttribute('class', 'dot'); svg.append(c); return c; });
+const lp = T.map(t => ({ x: sx(t.x), y: sy(t.y), w: Math.min(t.label.split(' · ').slice(0, 2).join(' · ').length, 24) * 8.4 }));
+for (let it = 0; it < 60; it++) for (let a = 0; a < lp.length; a++) for (let b = a + 1; b < lp.length; b++) {   // push overlapping labels apart
+  const dx = lp[b].x - lp[a].x, dy = lp[b].y - lp[a].y, ox = (lp[a].w + lp[b].w) / 2 - Math.abs(dx), oy = 20 - Math.abs(dy);
+  if (ox > 0 && oy > 0) { const m = oy / 2 + 0.5, sgn = dy >= 0 ? 1 : -1; lp[a].y -= sgn * m; lp[b].y += sgn * m; }
+}
+T.forEach((t, i) => { const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', Math.max(lp[i].w / 2, Math.min(W - lp[i].w / 2, lp[i].x))); tx.setAttribute('y', Math.max(14, Math.min(H - 6, lp[i].y))); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('class', 'tlabel'); tx.textContent = trunc(t.label.split(' · ').slice(0, 2).join(' · '), 24); svg.append(tx); });
+let hover = -1;
+function nearest(e) {
+  const r = svg.getBoundingClientRect(), k = W / r.width, mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k;
+  let best = -1, bd = (24 * k) ** 2;
+  for (let i = 0; i < P.length; i++) { const dx = sx(P[i].x) - mx, dy = sy(P[i].y) - my, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+svg.addEventListener('pointermove', e => { const i = nearest(e); if (i < 0) { hideTip(); svg.style.cursor = 'default'; return; } svg.style.cursor = 'pointer'; showTip(e, P[i].n, mname(P[i]) + ' · ' + T[P[i].t].label); });
+svg.addEventListener('pointerleave', hideTip);
+svg.addEventListener('click', e => { const i = nearest(e); if (i >= 0) select(i); });
+
+// ---- bars
+function bars(el, items, dim, active, fmtLabel) {
+  const max = Math.max(1, ...items.map(i => i.count));
+  el.replaceChildren(...items.map(i => {
+    const dimmed = active !== null && active !== i.key;
+    const b = h('button', { class: 'bar' + (dimmed ? ' dimmed' : ''), 'aria-pressed': String(active === i.key), title: i.title || '' },
+      h('span', { class: 'lab' }, i.label, i.sub ? h('small', {}, ' ' + i.sub) : null),
+      h('span', { class: 'track' }, h('span', { class: 'fill', style: 'width:' + (i.count / max * 100 * 0.78) + '%' }), h('span', { class: 'val' }, fmt(i.count))));
+    b.addEventListener('click', () => toggle(dim, i.key));
+    b.addEventListener('pointermove', e => showTip(e, i.label, fmt(i.count) + ' plugins' + (i.tipExtra ? ' · ' + i.tipExtra : '')));
+    b.addEventListener('pointerleave', hideTip);
+    return b;
+  }));
+}
+function counts(dim, keyOf) { const c = new Map(); for (const p of P) if (match(p, dim)) for (const k of [].concat(keyOf(p))) c.set(k, (c.get(k) || 0) + 1); return c; }
+
+// ---- skills (SKILL.md metadata read from plugin folders; excerpts are the first ~300 characters of each file)
+const skillUrl = (p, s) => { const m = M[p.m]; if (!m.url || !m.sha) return null;
+  return safeUrl(m.url + '/blob/' + m.sha + '/' + (p.bs ? p.bs.split('/').map(encodeURIComponent).join('/') + '/' : '') + 'skills/' + encodeURIComponent(s[0]) + '/SKILL.md'); };
+function skillItem(p, s, withPlugin) {
+  const u = skillUrl(p, s);
+  return h('details', { class: 'skill' },
+    h('summary', {}, h('b', {}, s[1] || s[0]), withPlugin ? h('small', { class: 'meta' }, ' · ' + p.n + ' · ' + mname(p)) : null, s[2] ? h('div', { class: 'meta' }, trunc(s[2], 170)) : null),
+    h('div', { class: 'sbody' },
+      s[2] && s[2].length > 170 ? h('p', {}, s[2]) : null,
+      s[3] ? h('p', { class: 'excerpt' }, s[3] + (s[3].length >= 320 ? '…' : '')) : h('p', { class: 'meta' }, '(no body text)'),
+      h('div', { class: 'meta' }, u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'Open full SKILL.md on GitHub') : null,
+        withPlugin ? [' · ', h('a', { href: '#', onclick: e => { e.preventDefault(); select(p.i); } }, 'Plugin detail')] : null)));
+}
+
+// ---- detail
+function select(i) { st.sel = i; render(); document.getElementById('detail').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function renderDetail() {
+  const el = $('detail');
+  if (st.sel == null) {
+    el.replaceChildren(h('h2', {}, 'Plugin detail'), h('p', { class: 'hint' }, 'Click a dot on the map, a row below or an item here to see the description, source, skills and the most similar plugins.'),
+      h('h2', { style: 'margin-top:12px' }, 'Top matches'), h('ul', { class: 'rel' }, CUR.slice(0, 8).map(p => h('li', { onclick: () => select(p.i) }, h('span', {}, p.n + ' ', h('small', { class: 'meta' }, mname(p))), h('span', { class: 'sim' }, fmt(M[p.m].stars) + '★')))));
+    return; }
+  const p = P[st.sel], kids = [h('h3', {}, p.n),
+    h('div', { class: 'meta' }, mname(p) + ' · ' + fmt(M[p.m].stars) + ' stars' + (M[p.m].age_days != null ? ' · repo ' + M[p.m].age_days + 'd old' : '') + (M[p.m].reasons.length ? ' · found via ' + M[p.m].reasons.join(', ') : '') + (p.v ? ' · v' + p.v : '') + (p.a ? ' · ' + p.a : '')),
+    h('p', {}, p.d || '(no description)'),
+    h('div', {}, h('button', { class: 'chip', onclick: () => toggle('t', p.t) }, 'Theme: ' + T[p.t].label), p.c ? h('span', { class: 'chip' }, 'Category: ' + p.c) : null, p.tech.map(t => h('button', { class: 'chip', onclick: () => toggle('tech', t) }, techLabel(t))))];
+  if (p.e) {
+    kids.push(h('h2', { style: 'margin-top:12px' }, 'From the plugin’s own files'),
+      h('div', { class: 'meta' }, fmt(p.sk) + ' skills · ' + fmt(p.cm) + ' commands · ' + fmt(p.ag) + ' agents'),
+      p.sd.length ? h('div', {}, h('div', { class: 'meta' }, 'Skills' + (p.skt > p.sd.length ? ' (first ' + p.sd.length + ' of ' + p.skt + ')' : '') + ' — click one to read its opening text'), p.sd.map(s => skillItem(p, s, false))) : null,
+      p.mc.length ? h('div', {}, 'MCP: ', p.mc.map(k => h('button', { class: 'chip', onclick: () => toggle('mcp', k) }, k))) : null);
+  }
+  if (p.tg.size) kids.push(h('div', {}, 'Tags: ', [...p.tg].map(id => h('button', { class: 'chip', title: TGI.get(id).definition || '', onclick: () => toggle('tg', id) }, id))));
+  const links = []; const hu = p.h && safeUrl(p.h), su = p.st && safeUrl(p.st), mu = M[p.m].url && safeUrl(M[p.m].url);
+  if (hu) links.push(h('a', { href: hu, target: '_blank', rel: 'noopener noreferrer' }, 'Homepage'));
+  if (su) links.push(h('a', { href: su, target: '_blank', rel: 'noopener noreferrer' }, 'Plugin source'));
+  if (mu) links.push(h('a', { href: mu, target: '_blank', rel: 'noopener noreferrer' }, 'Marketplace repo'));
+  kids.push(h('div', { class: 'meta' }, links.flatMap((a, k) => k ? [' · ', a] : [a])), h('div', { class: 'meta' }, 'Source: ' + (p.s || '?') + (p.st && !su ? ' (' + trunc(p.st, 40) + ')' : '')));
+  kids.push(h('h2', { style: 'margin-top:12px' }, 'Most similar plugins'), h('ul', { class: 'rel' }, p.nb.map(([j, s]) => h('li', { onclick: () => select(j) }, h('span', {}, P[j].n + ' ', h('small', { class: 'meta' }, mname(P[j]))), h('span', { class: 'sim' }, Math.round(s * 100) + '%')))));
+  if (p.f.length) kids.push(h('h2', { style: 'margin-top:12px' }, 'Same name elsewhere'), h('ul', { class: 'rel' }, p.f.map(j => h('li', { onclick: () => select(j) }, h('span', {}, mname(P[j])), h('span', { class: 'sim' }, 'open')))));
+  el.replaceChildren(...kids);
+}
+
+// ---- render
+function render() {
+  try {
+    $('fw').value = st.why ?? ''; $('fsort').value = st.sort;
+    if (st.tech || st.s || st.ct || st.why || st.sort !== 'stars') setMore(true);
+    $('fm').value = st.m ?? ''; $('ft').value = st.t ?? ''; $('ftech').value = st.tech ?? ''; $('fs').value = st.s ?? '';
+    $('ftag').value = st.tg ?? ''; $('ffacet').value = st.fa ?? ''; $('fc').value = st.ct ?? '';
+    const cur = P.filter(p => match(p)), curSet = new Set(cur.map(p => p.i));
+    const anyFilter = st.q || st.m !== null || st.t !== null || st.tech || st.s || st.pub || st.why || st.tg || st.fa || st.ct || st.mcp;
+    const nbrs = new Set(st.sel != null ? P[st.sel].nb.map(n => n[0]) : []);
+    dots.forEach((c, i) => { c.setAttribute('class', 'dot' + (anyFilter ? (curSet.has(i) ? ' match' : ' off') : '') + (i === st.sel ? ' sel' : '') + (nbrs.has(i) ? ' nbr' : '')); c.setAttribute('r', i === st.sel ? 10 : 6); });
+    if (st.sel != null) svg.append(dots[st.sel]);
+    $('kpis').replaceChildren(...[[fmt(cur.length), anyFilter ? 'plugins match (of ' + fmt(P.length) + ')' : 'plugins'],
+      [fmt(new Set(cur.map(p => p.m)).size), 'marketplaces'], [fmt(new Set(cur.map(p => p.t)).size), 'themes'],
+      [cur.filter(p => p.f.length).length, 'also published elsewhere (same name)']].map(([v, l]) => h('div', { class: 'card kpi' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l))));
+    // discover: rising / unusual / new (scoped by the current filters)
+    const mset = new Set(cur.map(p => p.m));
+    const rise = M.filter(m => mset.has(m.i) && m.reasons.includes('rising')).sort((a, b) => b.velocity - a.velocity).slice(0, 12);
+    $('h-rise').textContent = rise.length ? 'Stars per day of age. Young, recently active, not mirrors; click to filter.' : 'None match (needs repos under a year old with 3+ stars and recent activity).';
+    $('b-rise').replaceChildren(...rise.map(m => { const b = h('button', { class: 'bar', 'aria-pressed': String(st.m === m.i) }, h('span', { class: 'lab' }, m.name, h('small', {}, ' ' + m.age_days + 'd')), h('span', { class: 'track' }, h('span', { class: 'fill', style: 'width:' + Math.max(2, m.velocity / rise[0].velocity * 70) + '%' }), h('span', { class: 'val' }, m.velocity.toFixed(1) + '/d')));
+      b.addEventListener('click', () => toggle('m', m.i)); b.addEventListener('pointermove', e => showTip(e, m.name, fmt(m.stars) + ' stars \u00b7 ' + m.age_days + ' days old \u00b7 ' + pl(m.plugins_total, 'plugin'))); b.addEventListener('pointerleave', hideTip); return b; }));
+    const gems = M.filter(m => mset.has(m.i) && m.reasons.includes('gem')).sort((a, b) => b.unusual - a.unusual).slice(0, 12);
+    $('h-gem').textContent = gems.length ? '≤100 stars, active in the last 90 days, complete descriptions, unlike others. Click to filter.' : 'None match the current filters.';
+    $('l-gem').replaceChildren(...gems.map(m => h('li', { onclick: () => toggle('m', m.i) }, h('span', {}, m.name + ' ', h('small', { class: 'meta' }, m.age_days + 'd · ' + pl(m.plugins_total, 'plugin'))), h('span', { class: 'sim' }, fmt(m.stars) + '★'))));
+    const unu = cur.filter(p => p.u != null && !p.cp && M[p.m].copy_ratio < 0.6).sort((a, b) => b.u - a.u).slice(0, 12);
+    $('l-unusual').replaceChildren(...unu.map(p => h('li', { onclick: () => select(p.i) }, h('span', {}, p.n + ' ', h('small', { class: 'meta' }, mname(p))), h('span', { class: 'sim' }, fmt(M[p.m].stars) + '★'))));
+    const nw = M.filter(m => mset.has(m.i) && m.reasons.includes('new')).sort((a, b) => b.stars - a.stars).slice(0, 12);
+    $('new-card').style.display = D.corpus.baseline ? 'none' : ''; $('discover').classList.toggle('has-new', !D.corpus.baseline);
+    $('h-new').textContent = D.corpus.baseline ? 'This is the baseline snapshot. Re-run the crawl later (e.g. weekly) and marketplaces that appeared since will be listed here.' : 'Marketplaces first seen in the latest run.';
+    $('l-new').replaceChildren(...nw.map(m => h('li', { onclick: () => toggle('m', m.i) }, h('span', {}, m.name), h('span', { class: 'sim' }, fmt(m.stars) + '\u2605'))));
+    // themes
+    const tc = counts('t', p => p.t);
+    bars($('b-themes'), T.map(t => ({ key: t.id, label: t.label, count: tc.get(t.id) || 0, tipExtra: t.terms.join(', ') })).sort((a, b) => b.count - a.count), 't', st.t);
+    // tech
+    const kc = counts('tech', p => p.tech);
+    bars($('b-tech'), techIds.map(t => ({ key: t, label: techLabel(t), sub: TECH[t].group, count: kc.get(t) || 0 })).filter(i => i.count > 0).sort((a, b) => b.count - a.count).slice(0, 20), 'tech', st.tech);
+    // my interests + MCP servers
+    const ic = counts('tg', p => [...p.tg]);
+    bars($('b-int'), TG.map(t => ({ key: t.id, label: t.name, title: t.definition || '', count: ic.get(t.id) || 0,
+      sub: t.facet + (t.local ? ' · local' : ' · ' + t.source) + (t.status !== 'active' ? ' · ' + t.status : '') })).filter(i => i.count > 0 || st.tg === i.key).sort((a, b) => b.count - a.count), 'tg', st.tg);
+    const mcc = counts('mcp', p => p.mc.filter(Boolean));
+    bars($('b-mcp'), [...mcc].map(([k, c]) => ({ key: k, label: trunc(k, 40), count: c })).sort((a, b) => b.count - a.count).slice(0, 15), 'mcp', st.mcp);
+    // marketplaces
+    const mc = counts('m', p => p.m);
+    bars($('b-mk'), M.map(m => ({ key: m.i, label: m.name, sub: fmt(m.stars) + '★', count: mc.get(m.i) || 0 })).filter(i => i.count > 0).sort((a, b) => b.count - a.count).slice(0, 20), 'm', st.m);
+    // publishers
+    const pc = counts('pub', p => (p.s !== 'relative' && p.st) ? p.st : []);
+    bars($('b-pub'), D.publishers.map(x => ({ key: x.target, label: pubName(x.target), count: pc.get(x.target) || 0 })).filter(i => i.count > 0).sort((a, b) => b.count - a.count).slice(0, 15), 'pub', st.pub);
+    // table
+    const ord = cur.slice().sort(st.sort === 'unusual' ? ((a, b) => (a.cp - b.cp) || (b.u ?? -1) - (a.u ?? -1) || a.n.localeCompare(b.n))
+      : st.sort === 'rising' ? ((a, b) => M[b.m].velocity - M[a.m].velocity || a.n.localeCompare(b.n))
+      : ((a, b) => M[b.m].stars - M[a.m].stars || a.n.localeCompare(b.n)));
+    $('rcount').textContent = '(' + fmt(ord.length) + ')';
+    $('rows').replaceChildren(...ord.slice(0, st.limit).map(p => h('tr', { class: 'row' + (p.i === st.sel ? ' sel' : ''), tabindex: '0', onclick: () => select(p.i), onkeydown: e => { if (e.key === 'Enter') select(p.i); } },
+      h('td', {}, p.n), h('td', {}, mname(p)), h('td', {}, T[p.t].label), h('td', {}, trunc(p.d, 160)))));
+    $('more').style.display = ord.length > st.limit ? '' : 'none';
+    // skill browser: the skills of the filtered plugins; typed words also narrow to skills whose own text matches
+    const words = st.q.toLowerCase().split(/\s+/).filter(Boolean), srows = [];
+    for (const p of ord) for (const s of p.sd) {
+      if (!words.length) { srows.push([p, s]); continue; }
+      const hay = (p.n + ' ' + p.d + ' ' + s[0] + ' ' + s[1] + ' ' + s[2] + ' ' + s[3]).toLowerCase();
+      if (words.every(w => hay.includes(w))) srows.push([p, s]);
+    }
+    const nEnr = cur.filter(p => p.e).length;
+    let nHit = 0;
+    const tgSel = st.tg ? TGI.get(st.tg) : null;
+    if (tgSel) {   // skills whose own text matches the selected tag come first
+      for (const r of srows) r[2] = skillHit(tgSel, r[1]);
+      nHit = srows.filter(r => r[2]).length;
+      srows.sort((a, b) => (b[2] - a[2]));
+    }
+    $('scount').textContent = '(' + fmt(srows.length) + ' skills in ' + fmt(new Set(srows.map(r => r[0].i)).size) + ' plugins' + (tgSel ? '; ' + fmt(nHit) + ' match ' + tgSel.name + ' in their own text, listed first' : '') + ')';
+    $('shint').textContent = nEnr + ' of the ' + fmt(cur.length) + ' filtered plugins have file-level data; others show no skills. Each plugin contributes up to 12 skills with their opening text; the link opens the full SKILL.md on GitHub (pinned to the crawled commit).' + (words.length ? ' Narrowed to skills matching your search words.' : '');
+    $('skills').replaceChildren(...srows.slice(0, st.slimit).map(([p, s, hit]) => { const d = skillItem(p, s, true); if (tgSel && !hit) d.style.opacity = '0.6'; return d; }));
+    $('smore').style.display = srows.length > st.slimit ? '' : 'none';
+    renderActive(cur.length, srows.length);
+    // overlaps
+    $('ov').replaceChildren(...D.overlaps.filter(([a, b]) => curSet.has(a) && curSet.has(b)).slice(0, 40).map(([a, b, s, same]) => h('tr', { class: 'row', onclick: () => select(a) },
+      h('td', { class: 'n' }, Math.round(s * 100) + '%'), h('td', {}, P[a].n + ' — ' + mname(P[a])), h('td', {}, P[b].n + ' — ' + mname(P[b])), h('td', {}, same ? 'same name' : 'different name'))));
+    CUR = ord; renderDetail(); saveHash();
+    $('err').style.display = 'none';
+  } catch (e) { const el = $('err'); el.style.display = 'block'; el.textContent = 'Render error: ' + e.message; console.error(e); }
+}
+$('sub').textContent = 'Showing ' + fmt(P.length) + ' plugins from ' + fmt(M.length) + ' marketplaces' + (D.corpus.marketplaces > M.length ? ' — a slice of ' + fmt(D.corpus.marketplaces) + ' marketplaces / ' + fmt(D.corpus.plugins) + ' plugins crawled' : '') + '. Data as of ' + (D.generated_at || 'unknown') + '.';
+$('slice-note').textContent = 'Slice: ' + (D.notes.slice || '') + '. Code search indexes new repos with a delay, so very recent marketplaces can be missing.' + (D.corpus.baseline ? ' This is the baseline snapshot: "New this run" appears after a second full crawl.' : '');
+// ---- first-run help: quick views, welcome banner and a captioned guided tour ------------------------------------------------
+// The tour is data: each step says what to show (a URL-hash state, panels to open), what to point at, and the caption.
+// The same step list drives the in-page player below and the Playwright recorder (demo/record.py) through window.__tour.
+const VIEWS = [['Rising', 'why=rising'], ['Hidden gems', 'why=gem'], ['Most unusual', 'sort=unusual'], ['Has skills', 'ct=skills'], ['Has MCP servers', 'ct=mcp'], ['Everything', '']];
+function goState(hash) { try { history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search); } catch { /* file URLs in some browsers */ } loadHash(); st.limit = 40; st.slimit = 30; render(); }
+$('views').replaceChildren(h('span', { class: 'tp-note' }, 'Quick views:'), ...VIEWS.map(([label, hash]) => h('button', { class: 'chip', type: 'button', onclick: () => goState(hash) }, label)));
+{
+  const lsw = { get: () => { try { return localStorage.getItem('mpd.welcome'); } catch { return null; } }, set: () => { try { localStorage.setItem('mpd.welcome', '1'); } catch { /* ignore */ } } };
+  const w = $('welcome');
+  w.replaceChildren(h('div', {}, h('b', {}, 'New here? '), 'This report maps public Claude Code marketplaces and the plugins in them. Search, pick a tag, and open a skill to read what it does. ',
+    D.sample ? h('span', { class: 'badge' }, 'sample data') : null),
+    h('div', { class: 'tp-row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => startTour() }, '▶ Take the 2-minute tour'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { w.hidden = true; lsw.set(); } }, 'Dismiss')));
+  w.hidden = !!lsw.get();
+  $('tour-link').addEventListener('click', () => startTour());
+}
+
+function pickTag() {   // a tag that has enough matches to make the tour worth watching
+  const counts = new Map(); for (const p of P) for (const id of p.tg) counts.set(id, (counts.get(id) || 0) + 1);
+  for (const id of ['tool/github', 'tool/slack', 'technique/code-review', 'technique/testing', 'tool/jira']) if ((counts.get(id) || 0) >= 3 && TGI.has(id)) return id;
+  const best = [...counts].filter(([id]) => TGI.has(id)).sort((a, b) => b[1] - a[1])[0];
+  return best ? best[0] : '';
+}
+function tourSteps() {
+  const tag = pickTag(), tg = tag ? 'tg=' + encodeURIComponent(tag) : '';
+  const n = P.length, m = M.length;
+  return [
+    { id: 'welcome', title: 'What you are looking at', target: 'h1', hash: '',
+      text: 'Each dot and row is a plugin from a public Claude Code marketplace: ' + fmt(n) + ' plugins from ' + fmt(m) + ' marketplaces' + (D.sample ? ' in this sample' : ' in this slice') + '. Everything is read from public metadata; no plugin code was downloaded or run.' },
+    { id: 'search', title: 'Search', target: '#q', hash: 'q=calendar',
+      text: 'Type a word. It matches plugin names, descriptions, keywords, and the opening lines of each skill, so “calendar” also finds plugins whose skills mention it.' },
+    { id: 'chips', title: 'Your filters, at a glance', target: '#active', hash: 'q=calendar',
+      text: 'Active filters appear as chips with live counts of plugins and skills. Click a chip’s × to remove it, or press Clear.' },
+    ...(tag ? [{ id: 'tag', title: 'Tags', target: '#ftag', hash: tg,
+      text: 'Tags group plugins by a tool (' + tag.split('/')[1] + ' is a ' + tag.split('/')[0] + '), a technique or a project. Pick one and everything on the page narrows to it.' }] : []),
+    { id: 'skills', title: 'Read the skills', target: '#skills-card', hash: tg, expand: '#skills details.skill', scroll: true,
+      text: 'Every matching skill, best matches first. Open one to read its opening text, or follow the link to the full SKILL.md on GitHub.' },
+    { id: 'detail', title: 'Look inside a plugin', target: '#detail', hash: tg, pick: true,
+      text: 'Click any plugin for its description, source, skills, MCP servers and the most similar plugins elsewhere.' },
+    { id: 'map', title: 'The map', target: '#map', hash: tg,
+      text: 'Plugins are placed by how similar their descriptions are. Blue dots match your filters; clusters are themes.' },
+    { id: 'discover', title: 'Find what others miss', target: '#discover', hash: '',
+      text: 'Rising marketplaces gain stars fast, hidden gems are small but active, and unusual plugins are unlike anything else in the corpus.' },
+    { id: 'more', title: 'Narrow by what is inside', target: '#more-filters', hash: 'ct=skills', open: ['more-filters'],
+      text: 'More filters let you keep only plugins that ship skills or declare MCP servers, or sort by how unusual they are.' },
+    { id: 'registry', title: 'Advanced: your own tags', target: '#tagpanel', hash: '', open: ['tagpanel'], scroll: true,
+      text: 'Connect a tag registry, define local tags with a match rule, and export them as interests.txt to drive future searches.' },
+    { id: 'done', title: 'That is the tour', target: 'h1', hash: '',
+      text: 'Press Clear to start fresh. To use live data run “cc-marketplace-discover quickstart”; see the README for the full crawl.' },
+  ];
+}
+
+const TOUR_UI = { i: -1, playing: false, speed: 1, captions: true, timer: null, steps: [] };
+function stickyBottom() {   // bottom edge of the filter bar, but only while it is actually pinned to the top of the window
+  const f = document.querySelector('.filters'); if (!f || getComputedStyle(f).position !== 'sticky') return 0;
+  const r = f.getBoundingClientRect(); return r.top <= 1 ? r.bottom : 0;
+}
+function tourHighlight(sel) {   // outline the target, clipped to the part visible between the sticky filter bar and the caption card
+  const hl = $('tour-hl'), el = sel ? document.querySelector(sel) : null;
+  if (!el || !el.getBoundingClientRect().width) { hl.style.display = 'none'; return; }
+  const r = el.getBoundingClientRect(), pad = 6, card = $('tour-card');
+  const inBar = !!el.closest('.filters');   // targets inside the sticky bar are not clipped by it
+  const top = inBar ? r.top - pad : Math.max(r.top - pad, stickyBottom() + 2), limit = (card.hidden ? innerHeight : card.getBoundingClientRect().top) - 10;
+  Object.assign(hl.style, { display: 'block', left: (r.left - pad) + 'px', top: top + 'px', width: (r.width + 2 * pad) + 'px', height: Math.max(24, Math.min(r.bottom + pad, limit) - top) + 'px' });
+}
+function tourGo(i) {
+  const U = TOUR_UI; U.steps = U.steps.length ? U.steps : tourSteps();
+  i = Math.max(0, Math.min(U.steps.length - 1, i)); U.i = i;
+  const s = U.steps[i];
+  goState(s.hash);
+  for (const id of s.open || []) { if (id === 'more-filters') setMore(true); else { const d = $(id); if (d) d.open = true; } }
+  if (s.pick && CUR[0]) select(CUR[0].i);
+  if (s.expand) { const d = document.querySelector(s.expand); if (d) d.open = true; }
+  const el = document.querySelector(s.target);
+  if (el) { el.scrollIntoView({ block: s.scroll ? 'start' : 'center', behavior: 'auto' }); if (s.scroll) window.scrollBy(0, -(stickyBottom() + 10)); }
+  requestAnimationFrame(() => { tourCard(); tourHighlight(s.target); });
+  window.dispatchEvent(new CustomEvent('tour-step', { detail: { i, id: s.id, title: s.title, text: s.text, total: U.steps.length } }));
+  clearTimeout(U.timer);
+  if (U.playing) U.timer = setTimeout(() => { if (U.i < U.steps.length - 1) tourGo(U.i + 1); else { U.playing = false; tourCard(); } }, (2200 + s.text.length * 55) / U.speed);
+}
+function tourCard() {
+  const U = TOUR_UI, s = U.steps[U.i], card = $('tour-card');
+  if (!s) { card.hidden = true; return; }
+  card.hidden = false;
+  const range = inp({ type: 'range', min: 0, max: U.steps.length - 1, step: 1, 'aria-label': 'Tour progress' }, { value: U.i });
+  range.addEventListener('input', () => tourGo(+range.value));
+  const spd = h('select', { 'aria-label': 'Playback speed' }, [0.75, 1, 1.5, 2].map(x => h('option', { value: x }, x + '×'))); spd.value = U.speed;
+  spd.addEventListener('change', () => { U.speed = +spd.value; if (U.playing) tourGo(U.i); });
+  card.replaceChildren(
+    h('div', { class: 'tc-top' }, h('span', { class: 'tp-note' }, 'Step ' + (U.i + 1) + ' of ' + U.steps.length), h('button', { class: 'chip', type: 'button', 'aria-label': 'Close the tour', onclick: tourStop }, 'Close ✕')),
+    h('h3', {}, s.title),
+    U.captions ? h('p', { class: 'tc-text', id: 'tour-caption' }, s.text) : null,
+    range,
+    h('div', { class: 'tc-ctl' },
+      h('button', { class: 'btn', type: 'button', 'aria-label': 'Previous step', onclick: () => { U.playing = false; tourGo(U.i - 1); } }, '⏮ Back'),
+      h('button', { class: 'btn primary', type: 'button', 'aria-label': U.playing ? 'Pause' : 'Play', onclick: () => tourPlay(!U.playing) }, U.playing ? '⏸ Pause' : '▶ Play'),
+      h('button', { class: 'btn', type: 'button', 'aria-label': 'Next step', onclick: () => { U.playing = false; tourGo(U.i + 1); } }, 'Next ⏭'),
+      spd,
+      h('button', { class: 'btn', type: 'button', 'aria-pressed': String(U.captions), onclick: () => { U.captions = !U.captions; tourCard(); } }, 'CC ' + (U.captions ? 'on' : 'off'))));
+}
+function tourPlay(on) { const U = TOUR_UI; U.playing = on; if (on && U.i >= U.steps.length - 1) U.i = -1; tourGo(U.i < 0 ? 0 : (on ? U.i : U.i)); }
+function startTour(autoplay = true) {
+  const U = TOUR_UI; U.steps = tourSteps(); U.playing = autoplay; $('welcome').hidden = true; $('tour-hl').hidden = false;
+  document.body.classList.add('touring'); tourGo(0);
+}
+function tourStop() {
+  const U = TOUR_UI; U.playing = false; clearTimeout(U.timer); U.i = -1; $('tour-card').hidden = true; $('tour-hl').style.display = 'none'; document.body.classList.remove('touring');
+}
+addEventListener('keydown', e => {
+  if (!document.body.classList.contains('touring') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
+  if (e.key === 'Escape') tourStop();
+  else if (e.key === ' ') { e.preventDefault(); tourPlay(!TOUR_UI.playing); }
+  else if (e.key === 'ArrowRight') { TOUR_UI.playing = false; tourGo(TOUR_UI.i + 1); }
+  else if (e.key === 'ArrowLeft') { TOUR_UI.playing = false; tourGo(TOUR_UI.i - 1); }
+});
+addEventListener('resize', () => { const s = TOUR_UI.steps[TOUR_UI.i]; if (s) tourHighlight(s.target); });
+addEventListener('scroll', () => { const s = TOUR_UI.steps[TOUR_UI.i]; if (s) tourHighlight(s.target); }, { passive: true });
+window.__tour = { start: startTour, stop: tourStop, go: tourGo, play: tourPlay, steps: () => tourSteps(), state: TOUR_UI };
+
+loadHash(); render(); renderTagPanel();
+addEventListener('hashchange', () => { loadHash(); render(); });
+</script>
+</body>
+</html>
