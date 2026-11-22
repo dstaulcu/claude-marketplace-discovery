@@ -7,8 +7,8 @@ and spot rising, unusual and hidden-gem marketplaces.
 
 ![Skill browser](docs/demo/steps/05-skills.jpg)
 
-**See it first:** open [`docs/demo/index.html`](docs/demo/index.html) in a browser for a captioned two-minute tour
-(or just run the quickstart below and press *Take the tour*).
+**See it first:** watch the [captioned two-minute tour](https://dstaulcu.github.io/claude-marketplace-discovery/demo/)
+(or run the quickstart below and press *Take the tour* in the report). After cloning, `docs/demo/index.html` also opens offline.
 
 ## Try it in two minutes (no GitHub token needed)
 
